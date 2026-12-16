@@ -8,6 +8,7 @@
 %bcond_without	lmdb		# LMDB storage support for addzone zones
 %bcond_without	doh		# DNS over HTTPS support
 %bcond_with	static_libs	# static libraries
+%bcond_without	systemtap	# systemtap/dtrace probes
 %bcond_with	system_tests	# system tests (require root to configure localhost IPs)
 %bcond_with	tests		# unit tests
 %bcond_with	hip		# HIP RR support
@@ -23,13 +24,13 @@ Summary(tr.UTF-8):	DNS alan adı sunucusu
 Summary(uk.UTF-8):	BIND - cервер системи доменних імен (DNS)
 Summary(zh_CN.UTF-8):	Internet 域名服务器
 Name:		bind
-Version:	9.20.31
+Version:	9.20.32
 Release:	1
 Epoch:		7
 License:	MPL 2.0
 Group:		Networking/Daemons
 Source0:	https://ftp.isc.org/isc/bind9/%{version}/%{name}-%{version}.tar.xz
-# Source0-md5:	7845b815e4fca7ea9824b77cb2d959ea
+# Source0-md5:	dcb6a362852bb4c640b78da2b97b051e
 Source1:	named.init
 Source2:	named.sysconfig
 Source3:	named.logrotate
@@ -73,6 +74,7 @@ BuildRequires:	readline-devel
 BuildRequires:	rpm >= 4.4.9-56
 BuildRequires:	rpmbuild(macros) >= 1.647
 BuildRequires:	sphinx-pdg
+%{?with_systemtap:BuildRequires:	systemtap-sdt-devel}
 BuildRequires:	tar >= 1:1.22
 BuildRequires:	userspace-rcu-devel >= 0.13.0
 BuildRequires:	xz
@@ -83,10 +85,16 @@ BuildRequires:	protobuf-c-devel
 %endif
 %if %{with system_tests}
 BuildRequires:	perl-base
-BuildRequires:	python3 >= 1:3.10
-BuildRequires:	python3-dns
+BuildRequires:	python3 >= 1:3.11
+BuildRequires:	python3-PyYAML
+BuildRequires:	python3-cryptography
+BuildRequires:	python3-dns >= 2.9.0
+BuildRequires:	python3-h2
+BuildRequires:	python3-hypothesis >= 4.41.2
+BuildRequires:	python3-jinja2 >= 3.0.0
 BuildRequires:	python3-pytest >= 7.0
 BuildRequires:	python3-pytest-xdist
+BuildRequires:	python3-requests
 %endif
 Requires(post,preun):	/sbin/chkconfig
 Requires(postun):	/usr/sbin/groupdel
@@ -376,6 +384,7 @@ BIND.
 	%{!?with_doh:--disable-doh} \
 	--enable-full-report \
 	--enable-largefile \
+	%{__enable_disable systemtap tracing} \
 	%{?with_static_libs:--enable-static} \
 	--with-cmocka%{!?with_tests:=no} \
 	--with-gssapi%{!?with_kerberos5:=no} \
@@ -429,14 +438,14 @@ cp -p %{SOURCE8}			$RPM_BUILD_ROOT%{_var}/lib/named/M/127.0.0.zone
 cp -p %{SOURCE9}			$RPM_BUILD_ROOT%{_var}/lib/named/M/localhost.zone
 cp -p %{SOURCE10}			$RPM_BUILD_ROOT%{_var}/lib/named%{_sysconfdir}/named.conf
 
-ln -sf --relative $RPM_BUILD_ROOT%{_var}/lib/named%{_sysconfdir}/named.conf $RPM_BUILD_ROOT/etc/named.conf
+ln -sf --relative $RPM_BUILD_ROOT%{_var}/lib/named%{_sysconfdir}/named.conf $RPM_BUILD_ROOT%{_sysconfdir}/named.conf
 ln -sf --relative $RPM_BUILD_ROOT%{_var}/lib/named/named.log	$RPM_BUILD_ROOT%{_var}/log/named
 ln -sf --relative $RPM_BUILD_ROOT%{_var}/lib/named/named.stats	$RPM_BUILD_ROOT%{_var}/log/named.stats
 
 touch $RPM_BUILD_ROOT%{_var}/lib/named/named.{log,stats}
 
-install %{SOURCE12} $RPM_BUILD_ROOT%{systemdunitdir}/named.service
-install %{SOURCE11} $RPM_BUILD_ROOT%{systemdtmpfilesdir}/%{name}.conf
+cp -p %{SOURCE12} $RPM_BUILD_ROOT%{systemdunitdir}/named.service
+cp -p %{SOURCE11} $RPM_BUILD_ROOT%{systemdtmpfilesdir}/%{name}.conf
 
 %if %{with hip}
 install -p bind-hip/hi2dns $RPM_BUILD_ROOT%{_bindir}
@@ -526,8 +535,8 @@ fi
 %attr(770,root,named) %dir %{_var}/lib/named/S
 %attr(770,root,named) %dir %{_var}/lib/named/dev
 %dev(c,1,9) %attr(644,root,root) %{_var}/lib/named/dev/urandom
-%attr(750,root,named) %dir %{_var}/lib/named/etc
-%attr(640,root,named) %config(noreplace) %verify(not md5 mtime size) %{_var}/lib/named/etc/named.conf
+%attr(750,root,named) %dir %{_var}/lib/named%{_sysconfdir}
+%attr(640,root,named) %config(noreplace) %verify(not md5 mtime size) %{_var}/lib/named%{_sysconfdir}/named.conf
 %config(noreplace) %verify(not md5 mtime size) %{_var}/lib/named/M/*.zone
 %config(noreplace) %verify(not md5 mtime size) %{_var}/lib/named/root.hint
 %attr(660,named,named) %ghost %{_var}/lib/named/named.log
