@@ -275,7 +275,7 @@ Summary:	Tools for checking DNS zone files and named configuration
 Summary(pl.UTF-8):	Narzędzia do sprawdzania plików stref DNS i konfiguracji serwera named
 Group:		Networking/Utilities
 Requires:	%{name}-libs%{?_isa} = %{epoch}:%{version}-%{release}
-Conflicts:	%{name} < 7:9.20.32-2
+Conflicts:	bind < 7:9.20.32-2
 
 %description utils-server
 Tools for checking DNS zone files (named-checkzone), converting them
