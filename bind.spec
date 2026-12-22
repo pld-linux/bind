@@ -25,7 +25,7 @@ Summary(uk.UTF-8):	BIND - cервер системи доменних імен (
 Summary(zh_CN.UTF-8):	Internet 域名服务器
 Name:		bind
 Version:	9.20.32
-Release:	1
+Release:	2
 Epoch:		7
 License:	MPL 2.0
 Group:		Networking/Daemons
@@ -105,6 +105,7 @@ Requires(pre):	/usr/sbin/groupadd
 Requires(pre):	/usr/sbin/useradd
 Requires(pre):	fileutils
 Requires:	%{name}-libs%{?_isa} = %{epoch}:%{version}-%{release}
+Requires:	%{name}-utils-server%{?_isa} = %{epoch}:%{version}-%{release}
 Requires:	psmisc >= 20.1
 Requires:	rc-scripts >= 0.2.0
 Requires:	systemd-units >= 38
@@ -268,6 +269,25 @@ için kullanılan araçlar bulunmaktadır.
 адрес машин. Ці утиліти дозволяють отримати IP-адресу за відомим
 доменним іменем та навпаки, а також іншу інформацію про зареєстровані
 домени та адреси.
+
+%package utils-server
+Summary:	Tools for checking DNS zone files and named configuration
+Summary(pl.UTF-8):	Narzędzia do sprawdzania plików stref DNS i konfiguracji serwera named
+Group:		Networking/Utilities
+Requires:	%{name}-libs%{?_isa} = %{epoch}:%{version}-%{release}
+Conflicts:	%{name} < 7:9.20.32-2
+
+%description utils-server
+Tools for checking DNS zone files (named-checkzone), converting them
+between formats (named-compilezone) and checking the named
+configuration file (named-checkconf). They do not need a running DNS
+server.
+
+%description utils-server -l pl.UTF-8
+Narzędzia do sprawdzania plików stref DNS (named-checkzone),
+konwertowania ich między formatami (named-compilezone) oraz
+sprawdzania pliku konfiguracyjnego serwera named (named-checkconf).
+Nie wymagają działającego serwera DNS.
 
 %package libs
 Summary:	DNS libraries
@@ -506,6 +526,9 @@ fi
 
 %attr(755,root,root) %{_bindir}/dnssec-*
 %attr(755,root,root) %{_bindir}/named-*
+%exclude %{_bindir}/named-checkconf
+%exclude %{_bindir}/named-checkzone
+%exclude %{_bindir}/named-compilezone
 %exclude %{_bindir}/named-rrchecker
 %attr(755,root,root) %{_bindir}/nsec3hash
 %attr(755,root,root) %{_sbindir}/ddns-confgen
@@ -516,6 +539,9 @@ fi
 
 %{_mandir}/man1/dnssec-*.1*
 %{_mandir}/man1/named-*.1*
+%exclude %{_mandir}/man1/named-checkconf.1*
+%exclude %{_mandir}/man1/named-checkzone.1*
+%exclude %{_mandir}/man1/named-compilezone.1*
 %exclude %{_mandir}/man1/named-rrchecker.1*
 %{_mandir}/man1/nsec3hash.1*
 %{_mandir}/man5/named.conf.5*
@@ -589,6 +615,15 @@ fi
 %lang(ja) %{_mandir}/ja/man8/nsupdate.8*
 
 %lang(pl) %{_mandir}/pl/man1/host.1*
+
+%files utils-server
+%defattr(644,root,root,755)
+%attr(755,root,root) %{_bindir}/named-checkconf
+%attr(755,root,root) %{_bindir}/named-checkzone
+%attr(755,root,root) %{_bindir}/named-compilezone
+%{_mandir}/man1/named-checkconf.1*
+%{_mandir}/man1/named-checkzone.1*
+%{_mandir}/man1/named-compilezone.1*
 
 %files libs
 %defattr(644,root,root,755)
